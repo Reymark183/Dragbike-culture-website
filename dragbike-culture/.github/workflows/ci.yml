@@ -1,0 +1,96 @@
+
+name: Dragbike Culture CI
+
+on:
+  pull_request:
+    branches:
+      - develop
+  push:
+    branches:
+      - develop
+
+jobs:
+  website-check:
+    name: Check Website
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set Up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Check Required Website Files
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          required = [
+              "index.html",
+              "about.html",
+              "bikes.html",
+              "gallery.html",
+              "culture.html",
+              "contact.html",
+              "style.css",
+              "script.js",
+          ]
+
+          missing = [f for f in required if not Path(f).is_file()]
+
+          if missing:
+              raise SystemExit(f"Missing files: {missing}")
+
+          print("All required website files exist.")
+
+          PY
+
+      - name: Check Local Website Links and Images
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from html.parser import HTMLParser
+          from urllib.parse import urlsplit
+
+          class WebsiteChecker(HTMLParser):
+              def __init__(self, file):
+                  super().__init__()
+                  self.file = file
+                  self.errors = []
+
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  for key in ("href", "src"):
+                      value = attrs.get(key)
+                      if not value:
+                          continue
+
+                      url = urlsplit(value)
+                      if url.scheme or url.netloc or value.startswith("#"):
+                          continue
+
+                      target = (self.file.parent / url.path).resolve()
+                      if url.path and not target.is_file():
+                          self.errors.append(value)
+
+          failed = False
+
+          for file in Path(".").glob("*.html"):
+              checker = WebsiteChecker(file)
+              checker.feed(file.read_text(encoding="utf-8"))
+
+              if checker.errors:
+                  failed = True
+                  print(f"{file}: missing local files: {checker.errors}")
+              else:
+                  print(f"{file}: local references OK")
+
+          if failed:
+              raise SystemExit("Website checks failed.")
+
+          print("All local references passed.")
+
+          PY
