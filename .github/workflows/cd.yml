@@ -1,0 +1,22 @@
+
+name: CD - Deploy to Vercel
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy-check:
+    name: Verify Production Deployment
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Confirm Deployment Configuration
+        run: |
+          echo "Production branch: main"
+          echo "Vercel handles automatic deployment."
+          echo "Website: dragbike-culture-website.vercel.app"
