@@ -7,16 +7,30 @@ on:
       - main
 
 jobs:
-  deploy-check:
-    name: Verify Production Deployment
+  deploy:
+    name: Build and Deploy to Vercel
     runs-on: ubuntu-latest
+
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Confirm Deployment Configuration
-        run: |
-          echo "Production branch: main"
-          echo "Vercel handles automatic deployment."
-          echo "Website: dragbike-culture-website.vercel.app"
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+
+      - name: Pull Vercel Production Settings
+        working-directory: dragbike-culture
+        run: vercel pull --yes --environment=production
+
+      - name: Build Website
+        working-directory: dragbike-culture
+        run: vercel build --prod
+
+      - name: Deploy Website to Vercel
+        working-directory: dragbike-culture
+        run: vercel deploy --prebuilt --prod
