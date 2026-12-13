@@ -1,5 +1,5 @@
 
-name: Dragbike Culture CI
+name: CI - Website Checks
 
 on:
   pull_request:
